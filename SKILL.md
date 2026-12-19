@@ -11,7 +11,7 @@ description: OneStack 漫劇工坊專屬工作流技能。當使用者在「漫�
    * 讀取根目錄 `STATE.md`、`logs/WORKLOG.md` 與 `PLAN.md`，掌握目前專案與 Gate 進度。
    * 自動檢測本機硬體與工具環境（CPU、RAM、NVIDIA GPU/VRAM、`node`、`python`、`ffmpeg`、`ollama`、`comfy_mcp` 及本地 TTS 環境）。
    * 彙整「環境體檢報告 ＋ 適配算力建議（本地全跑 / 混合 / 雲端模式）」，若有缺少工具，**先與使用者討論確認**再協助安裝或配置。
-   * **無獨顯機台適配鐵律**：若檢測結果為無獨立 NVIDIA GPU（如僅有內顯或 RAM ≦ 16GB），嚴禁強行於本機啟動 ComfyUI 大模型或本地 TTS 推理，必須改採**雲端 API** 或**連線遠端 GPU 主機**，本機僅負責腳本、Remotion 動態與 FFmpeg 後製。
+   * **無獨顯機台適配**：角色、場景、道具、畫風和分鏡等靜態圖一律使用 `image_gen.imagegen` 工具生成，不要求本機 GPU。不要在本機啟動 ComfyUI 圖像模型或本地 TTS 推理。圖生影片、對嘴和其他需 GPU 的推理使用雲端 API 或遠端 GPU 主機，本機負責腳本、Remotion 動態與 FFmpeg 後製。
    * 將本次環境檢測結果同步更新至 `STATE.md` 與 `logs/WORKLOG.md`。
 2. **優先讀取狀態**：每次進入對話或接手任務時，第一時間讀取專案根目錄的 `STATE.md` 與 `logs/WORKLOG.md`（必要時參考 `PLAN.md`），確認當前卡在哪一個 Gate、哪些資產已鎖定。
 2. **禁止擅自跨步**：在任何階段進入下一步（或執行大規模生圖／生影片／配音）前，**必須先與使用者討論「本步計畫與所需材料」**，獲得明確同意後才可執行。
@@ -28,20 +28,20 @@ description: OneStack 漫劇工坊專屬工作流技能。當使用者在「漫�
 
 ### Gate 2：四大視覺資產全鎖定（4-Pillar Asset Bible）
 * **啟動前詢問（Swarm 加速選項）**：進入 Gate 2 討論計畫與材料時，**必須主動詢問使用者是否要開啟 `/swarm` 加速模式**（說明可同時並行處理角色、場景、道具設定與配音腳本整理，速度較快但額度消耗較高；使用者同意後方可建議輸入 `/swarm` 啟動）。
-* 必須先產出並經使用者鎖定以下四類基準圖（存於 `02_assets/`）：
-  1. `characters/`：主要與關鍵配角設定圖 ＋ 固定 Seed。
-  2. `scenes/`：會重複出現的場景無人空景圖（含日／夜光影版本）。
-  3. `props/`：關鍵道具特寫設定圖。
-  4. `style/`：全片畫風與色調錨點。
+* 必須使用 `image_gen.imagegen` 工具先產出並經使用者鎖定以下四類基準圖（存於 `02_assets/`）；本機參考圖透過 `referenced_image_paths` 提供，對話附圖使用 `num_last_images_to_include`，不在本機啟動生圖模型：
+  1. `characters/`：主要與關鍵配角設定圖。以已鎖定角色圖作為後續生圖參考，維持角色外觀一致，不依賴固定 Seed。
+  2. `scenes/`：以 ImageGen 產出的重複場景無人空景圖（含日／夜光影版本）。
+  3. `props/`：以 ImageGen 產出的關鍵道具特寫設定圖。
+  4. `style/`：以 ImageGen 產出的全片畫風與色調錨點。
 * 同時確認各角色配音選用的聲音樣本（`voices/`）與對應 TTS 模型。
 
 ### Gate 3：全片分鏡預演總表（Contact Sheet）
-* **圖文分離鐵律**：ComfyUI 生圖嚴禁直接畫入中文字或對話框；文字與氣泡留至 Gate 5 程式化疊加。
+* **圖文分離鐵律**：使用 ImageGen 產生角色、場景與分鏡靜態圖時，不要求它直接畫入中文字或對話框；文字與氣泡留至 Gate 5 程式化疊加。
 * **鏡頭節奏與動作避坑鐵律（防 AI 跑步扭曲）**：
   * 30 秒短片上限 4～5 鏡（主要戲劇鏡每鏡 5～8 秒），拒絕流水帳。
   * **嚴禁讓單張全身側拍圖硬跑 5～8 秒全身奔跑**：複雜衝刺動作必須拆鏡為「手部/表情特寫（2.5s）➔ 低角度腳部踩水花特寫（2.5s）➔ 肩後跟拍背影衝刺（3.0s）」，且 `MiniMax H3` 關鍵動態優先採 **原生 20-step（或 8-step LoRA）**。
 * 產出 `03_keyframes/` 各鏡關鍵幀並拼成預演總表給使用者檢視（必須經過 `onestack-qa` `read_file` 實圖檢驗服裝與角色一致性）。
-* 同步提出「70% Remotion 動態漫 / 30% ComfyUI 圖生影片」算力分配計畫供核對，並**依劇情自動標記「是否需要對嘴（`lip_sync`）」**：
+* 同步提出「Remotion 動態合成＋ImageGen 靜態畫面素材；需要圖生影片時使用雲端服務或遠端 GPU 上的 ComfyUI」製作計畫供核對，並**依劇情自動標記「是否需要對嘴（`lip_sync`）」**：
   * **免對嘴鏡頭（保留電影留白）**：旁白、內心獨白（OS）、回憶畫外音、背影／剪影、遠景或遮擋嘴部鏡頭。
   * **必對嘴鏡頭（正面開口特寫）**：看得到正面／半側面嘴型且角色實際開口講台詞之近景，強制標記為 `lip_sync: true` 並於 Gate 5 處理。
 
@@ -53,10 +53,10 @@ description: OneStack 漫劇工坊專屬工作流技能。當使用者在「漫�
 * **台詞時長與實聽鐵律**：每句配音秒數必須嚴格小於該鏡畫面秒數（預留 0.5 秒呼吸空白），且**必須經 `read_file` 實聽檢查無雜詞後**再給使用者試聽確認。
 
 ### Gate 5：動態合成、智能對嘴、字幕排版與成片驗收
-* **啟動前詢問（Swarm 加速選項）**：若 Gate 4 尚未開啟 `/swarm`，進入 Gate 5 大量片段合成與字幕渲染前，**再次詢問使用者是否要開啟 `/swarm` 加速模式**，以並行產出 Remotion 動態片段、ComfyUI 關鍵動態與最終剪輯。
+* **啟動前詢問（Swarm 加速選項）**：若 Gate 4 尚未開啟 `/swarm`，進入 Gate 5 大量片段合成與字幕渲染前，**再次詢問使用者是否要開啟 `/swarm` 加速模式**，以並行準備 ImageGen 靜態素材、遠端影片生成片段、Remotion 動態與最終剪輯。
 * **智能對嘴處理（僅針對 `lip_sync: true` 鏡頭，先以 `BreezyVoice` / `Fish Speech` 產出無雜音乾聲再對嘴）**：
-  * **已有動態影片改對嘴（如 `MiniMax H3` 鏡頭）➔ 優先 `LatentSync 1.6`**：底層採 OpenAI Whisper 提取中文與台灣口音特徵、不破壞原片身體動作與運鏡；處理前務必將影片轉 `25fps`、音訊轉 `16kHz` 單聲道。
-  * **靜態立繪／特寫直接開口說話 ➔ `Wan2.1 InfiniteTalk`**：透過 ComfyUI `WanInfiniteTalkToVideo` 帶動點頭眨眼與肩頸微動，**務必掛載 `wav2vec2-chinese-base_fp16.safetensors`**（避免英文編碼器嘴型張不開），單段建議 81 影格以內（16GB RAM 機台需開 Block Swap）。
+  * **已有動態影片改對嘴（如 `MiniMax H3` 鏡頭）➔ 優先 `LatentSync 1.6`**：在雲端服務或遠端 GPU 主機執行，底層採 OpenAI Whisper 提取中文與台灣口音特徵、不破壞原片身體動作與運鏡；處理前務必將影片轉 `25fps`、音訊轉 `16kHz` 單聲道。
+  * **靜態立繪／特寫直接開口說話 ➔ `Wan2.1 InfiniteTalk`**：在遠端 GPU 主機上的 ComfyUI `WanInfiniteTalkToVideo` 或雲端影片服務帶動點頭眨眼與肩頸微動，**務必掛載 `wav2vec2-chinese-base_fp16.safetensors`**（避免英文編碼器嘴型張不開），單段建議 81 影格以內。本機無獨顯時不執行此推理。
 * **混音與防閃退成片鐵律（`tw-ai-video-editor`）**：
   * 混音前所有音軌統一 `aresample=48000,aformat=channel_layouts=stereo`，人聲合流後必須使用 `asplit=2[vo_sc][vo_mix]` 分流給 `sidechaincompress` 與 `amix`（避免人聲遺失）。
   * FFmpeg 字幕燒錄必於純英文暫存目錄執行（避開 Windows `libass` 中文路徑 `0xC0000005` 閃退）；片尾標題字卡必加深色外框與陰影（`borderw=3:bordercolor=0x111827`）確保亮背景可讀性。
