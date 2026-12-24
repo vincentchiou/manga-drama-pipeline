@@ -57,6 +57,10 @@ description: OneStack 漫劇工坊專屬工作流技能。當使用者在「漫�
 * **智能對嘴處理（僅針對 `lip_sync: true` 鏡頭，先以 `BreezyVoice` / `Fish Speech` 產出無雜音乾聲再對嘴）**：
   * **已有動態影片改對嘴（如 `MiniMax H3` 鏡頭）➔ 優先 `LatentSync 1.6`**：在雲端服務或遠端 GPU 主機執行，底層採 OpenAI Whisper 提取中文與台灣口音特徵、不破壞原片身體動作與運鏡；處理前務必將影片轉 `25fps`、音訊轉 `16kHz` 單聲道。
   * **靜態立繪／特寫直接開口說話 ➔ `Wan2.1 InfiniteTalk`**：在遠端 GPU 主機上的 ComfyUI `WanInfiniteTalkToVideo` 或雲端影片服務帶動點頭眨眼與肩頸微動，**務必掛載 `wav2vec2-chinese-base_fp16.safetensors`**（避免英文編碼器嘴型張不開），單段建議 81 影格以內。本機無獨顯時不執行此推理。
+* **閘門確定性考卷（Gate 4/5 前必跑）**：
+  ```bash
+  python "<skill_dir>/scripts/verify_gate.py" --shotlist "01_script/shotlist.json" --voices-dir "04_voices"
+  ```
 * **混音與防閃退成片鐵律（`tw-ai-video-editor`）**：
   * 混音前所有音軌統一 `aresample=48000,aformat=channel_layouts=stereo`，人聲合流後必須使用 `asplit=2[vo_sc][vo_mix]` 分流給 `sidechaincompress` 與 `amix`（避免人聲遺失）。
   * FFmpeg 字幕燒錄必於純英文暫存目錄執行（避開 Windows `libass` 中文路徑 `0xC0000005` 閃退）；片尾標題字卡必加深色外框與陰影（`borderw=3:bordercolor=0x111827`）確保亮背景可讀性。

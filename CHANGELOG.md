@@ -1,5 +1,8 @@
 # Changelog — `manga-drama-pipeline`
 
+## [1.3.1] - 2026-12-24
+- 新增確定性閘門考卷 `scripts/verify_gate.py`：於 Gate 4/5 前自動檢查 `shotlist.json` 鏡頭數上限、`lip_sync` 欄位與配音長度是否預留 `>= 0.5s` 呼吸空間。
+
 ## [1.3.0] - 2026-12-13
 ### Added & Improved
 - **好萊塢拆鏡防扭曲鐵律（Gate 3）**：明訂 30 秒短片上限 4～5 鏡，禁止單圖硬跑 5～8 秒全身側拍跑步，改採「特寫動作 ➔ 低角度腳部 ➔ 背影衝刺」並優先使用原生 20-step `MiniMax H3`。
